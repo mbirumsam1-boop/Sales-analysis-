@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SalesIQ — Analytics Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #0D1B2A;
+    --surface:  #112236;
+    --surface2: #162D45;
+    --border:   #1E3A56;
+    --blue:     #2D6BE4;
+    --blue-glow:#2D6BE440;
+    --mint:     #00E5A0;
+    --mint-glow:#00E5A030;
+    --amber:    #F5A623;
+    --rose:     #FF5C7A;
+    --text:     #F0F4FF;
+    --muted:    #8B9BB4;
+    --font-ui:  'Inter', sans-serif;
+    --font-mono:'DM Mono', monospace;
+  }
+
+  html, body { height: 100%; }
+
+  body {
+    font-family: var(--font-ui);
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    min-height: 100vh;
+  }
+
+  /* ── SIDEBAR ─────────────────────────────────── */
+  .sidebar {
+    width: 240px;
+    min-height: 100vh;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    position: sticky;
+    top: 0;
+    flex-shrink: 0;
+  }
+
+  .logo {
+    padding: 28px 24px 24px;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo-mark {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo-icon {
+    width: 34px; height: 34px;
+    background: linear-gradient(135deg, var(--blue), var(--mint));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .logo-text {
+    font-size: 18px; font-weight: 700; letter-spacing: -0.5px;
+  }
+  .logo-text span { color: var(--mint); }
+
+  nav { padding: 20px 12px; flex: 1; }
+  .nav-label {
+    font-size: 10px; font-weight: 600; letter-spacing: 1.2px;
+    color: var(--muted); text-transform: uppercase;
+    padding: 0 12px; margin-bottom: 8px;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: 8px;
+    font-size: 14px; font-weight: 500; color: var(--muted);
+    cursor: pointer; transition: all .18s; margin-bottom: 2px;
+  }
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { background: var(--blue-glow); color: var(--blue); }
+  .nav-item.active .nav-icon { color: var(--blue); }
+  .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+
+  .sidebar-footer {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+    font-size: 12px; color: var(--muted);
+  }
+  .online-dot {
+    display: inline-block; width: 7px; height: 7px;
+    background: var(--mint); border-radius: 50%; margin-right: 6px;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity: 1; } 50% { opacity: .4; }
+  }
+
+  /* ── MAIN ────────────────────────────────────── */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+
+  /* TOPBAR */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 32px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .topbar-left h1 {
+    font-size: 20px; font-weight: 700; letter-spacing: -0.5px;
+  }
+  .topbar-left p { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+  .topbar-right { display: flex; align-items: center; gap: 12px; }
+
+  .period-selector {
+    display: flex; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; overflow: hidden;
+  }
+  .period-btn {
+    padding: 7px 14px; font-size: 12px; font-weight: 500; font-family: var(--font-ui);
+    color: var(--muted); background: none; border: none; cursor: pointer;
+    transition: all .15s;
+  }
+  .period-btn.active {
+    background: var(--blue); color: white;
+  }
+
+  .btn-export {
+    padding: 8px 16px; border-radius: 8px;
+    background: var(--mint); color: #0D1B2A;
+    font-size: 13px; font-weight: 600; font-family: var(--font-ui);
+    border: none; cursor: pointer; transition: opacity .15s;
+  }
+  .btn-export:hover { opacity: .85; }
+
+  /* CONTENT */
+  .content {
+    padding: 28px 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    overflow-y: auto;
+  }
+
+  /* KPI CARDS */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px 24px;
+    position: relative;
+    overflow: hidden;
+    transition: transform .2s, box-shadow .2s;
+  }
+  .kpi-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px #00000040;
+  }
+  .kpi-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: var(--accent, var(--blue));
+  }
+  .kpi-card.mint  { --accent: var(--mint); }
+  .kpi-card.amber { --accent: var(--amber); }
+  .kpi-card.rose  { --accent: var(--rose); }
+
+  .kpi-label {
+    font-size: 11px; font-weight: 600; letter-spacing: .8px;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 10px;
+  }
+  .kpi-value {
+    font-family: var(--font-mono);
+    font-size: 32px; font-weight: 500; line-height: 1;
+    color: var(--text); margin-bottom: 10px;
+  }
+  .kpi-sub {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px;
+  }
+  .badge {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 2px 7px; border-radius: 20px;
+    font-size: 11px; font-weight: 600;
+  }
+  .badge.up   { background: #00E5A020; color: var(--mint); }
+  .badge.down { background: #FF5C7A20; color: var(--rose); }
+  .kpi-period { color: var(--muted); font-size: 12px; }
+
+  .kpi-icon {
+    position: absolute; bottom: 16px; right: 20px;
+    font-size: 36px; opacity: .08;
+  }
+
+  /* CHARTS ROW */
+  .charts-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 16px;
+  }
+
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+  }
+
+  .chart-header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .chart-title { font-size: 15px; font-weight: 600; }
+  .chart-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+  .legend {
+    display: flex; gap: 14px; flex-wrap: wrap;
+  }
+  .legend-item {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--muted);
+  }
+  .legend-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+  }
+
+  canvas { max-width: 100%; }
+
+  /* BOTTOM ROW */
+  .bottom-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  /* TABLE */
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  .table-header {
+    padding: 20px 24px 0;
+  }
+  .table-title { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+  .table-sub   { font-size: 12px; color: var(--muted); margin-bottom: 18px; }
+
+  table {
+    width: 100%; border-collapse: collapse;
+  }
+  th {
+    font-size: 11px; font-weight: 600; letter-spacing: .7px;
+    text-transform: uppercase; color: var(--muted);
+    padding: 10px 24px; text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 12px 24px; font-size: 13px;
+    border-bottom: 1px solid var(--border);
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface2); }
+
+  .td-mono { font-family: var(--font-mono); font-size: 13px; }
+  .td-name { font-weight: 500; }
+
+  .progress-bar {
+    height: 4px; border-radius: 2px; background: var(--border);
+    margin-top: 5px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; border-radius: 2px;
+    background: linear-gradient(90deg, var(--blue), var(--mint));
+    transition: width 1s ease;
+  }
+
+  /* PRODUCT CHART */
+  .donut-wrap {
+    position: relative;
+    display: flex; align-items: center; justify-content: center;
+    padding: 10px 0;
+  }
+  .donut-center {
+    position: absolute;
+    text-align: center;
+    pointer-events: none;
+  }
+  .donut-center-value {
+    font-family: var(--font-mono);
+    font-size: 22px; font-weight: 500; color: var(--text);
+  }
+  .donut-center-label {
+    font-size: 11px; color: var(--muted);
+  }
+
+  .product-list { margin-top: 12px; }
+  .product-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 0; border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .product-row:last-child { border-bottom: none; }
+  .product-name { display: flex; align-items: center; gap: 8px; }
+  .product-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .product-pct  { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+
+  /* SPARKLINE ROW */
+  .sparkline-row {
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 16px;
+  }
+  .spark-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 24px;
+  }
+  .spark-label { font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .8px; color: var(--muted); margin-bottom: 6px; }
+  .spark-value { font-family: var(--font-mono); font-size: 26px; font-weight: 500; margin-bottom: 14px; }
+
+  /* RESPONSIVE */
+  @media (max-width: 1100px) {
+    .kpi-grid  { grid-template-columns: repeat(2,1fr); }
+    .charts-row { grid-template-columns: 1fr; }
+    .bottom-row { grid-template-columns: 1fr; }
+    .sparkline-row { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 700px) {
+    .sidebar { display: none; }
+    .content { padding: 16px; }
+    .topbar  { padding: 16px; }
+    .kpi-grid { grid-template-columns: 1fr 1fr; }
+    .sparkline-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── SIDEBAR ─────────────────────────────────── -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-mark">
+      <div class="logo-icon">📊</div>
+      <div class="logo-text">Sales<span>IQ</span></div>
+    </div>
+  </div>
+
+  <nav>
+    <div class="nav-label">Main</div>
+    <div class="nav-item active"><span class="nav-icon">▣</span> Dashboard</div>
+    <div class="nav-item"><span class="nav-icon">📈</span> Analytics</div>
+    <div class="nav-item"><span class="nav-icon">🛒</span> Orders</div>
+    <div class="nav-item"><span class="nav-icon">👥</span> Customers</div>
+    <div class="nav-item"><span class="nav-icon">📦</span> Products</div>
+
+    <div class="nav-label" style="margin-top:20px">Reports</div>
+    <div class="nav-item"><span class="nav-icon">📄</span> Revenue</div>
+    <div class="nav-item"><span class="nav-icon">🎯</span> Targets</div>
+    <div class="nav-item"><span class="nav-icon">📋</span> Forecasts</div>
+
+    <div class="nav-label" style="margin-top:20px">Settings</div>
+    <div class="nav-item"><span class="nav-icon">⚙️</span> Preferences</div>
+    <div class="nav-item"><span class="nav-icon">🔔</span> Alerts</div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <span class="online-dot"></span>Live data · Refreshed now
+  </div>
+</aside>
+
+<!-- ── MAIN ────────────────────────────────────── -->
+<div class="main">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <h1>Sales Dashboard</h1>
+      <p>July 4, 2026 · Fiscal Q3</p>
+    </div>
+    <div class="topbar-right">
+      <div class="period-selector">
+        <button class="period-btn" onclick="setPeriod(this,'7d')">7D</button>
+        <button class="period-btn active" onclick="setPeriod(this,'30d')">30D</button>
+        <button class="period-btn" onclick="setPeriod(this,'90d')">90D</button>
+        <button class="period-btn" onclick="setPeriod(this,'1y')">1Y</button>
+      </div>
+      <button class="btn-export" onclick="exportCSV()">⬇ Export</button>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- KPI CARDS -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Total Revenue</div>
+        <div class="kpi-value" id="kpi-revenue">$0</div>
+        <div class="kpi-sub">
+          <span class="badge up">↑ 14.3%</span>
+          <span class="kpi-period">vs last period</span>
+        </div>
+        <div class="kpi-icon">💰</div>
+      </div>
+      <div class="kpi-card mint">
+        <div class="kpi-label">Total Orders</div>
+        <div class="kpi-value" id="kpi-orders">0</div>
+        <div class="kpi-sub">
+          <span class="badge up">↑ 8.7%</span>
+          <span class="kpi-period">vs last period</span>
+        </div>
+        <div class="kpi-icon">🛒</div>
+      </div>
+      <div class="kpi-card amber">
+        <div class="kpi-label">Average Order</div>
+        <div class="kpi-value" id="kpi-avg">$0</div>
+        <div class="kpi-sub">
+          <span class="badge up">↑ 5.1%</span>
+          <span class="kpi-period">vs last period</span>
+        </div>
+        <div class="kpi-icon">📊</div>
+      </div>
+      <div class="kpi-card rose">
+        <div class="kpi-label">Conversion Rate</div>
+        <div class="kpi-value" id="kpi-conv">0%</div>
+        <div class="kpi-sub">
+          <span class="badge down">↓ 1.2%</span>
+          <span class="kpi-period">vs last period</span>
+        </div>
+        <div class="kpi-icon">🎯</div>
+      </div>
+    </div>
+
+    <!-- MAIN CHARTS ROW -->
+    <div class="charts-row">
+      <!-- Revenue over time -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">Revenue &amp; Orders Over Time</div>
+            <div class="chart-sub">Monthly performance — current fiscal year</div>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><span class="legend-dot" style="background:#2D6BE4"></span>Revenue</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#00E5A0"></span>Orders</span>
+          </div>
+        </div>
+        <canvas id="lineChart" height="90"></canvas>
+      </div>
+
+      <!-- Category donut -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">Sales by Category</div>
+            <div class="chart-sub">Revenue share (%)</div>
+          </div>
+        </div>
+        <div class="donut-wrap">
+          <canvas id="donutChart" width="220" height="220"></canvas>
+          <div class="donut-center">
+            <div class="donut-center-value">$842K</div>
+            <div class="donut-center-label">Total</div>
+          </div>
+        </div>
+        <div class="product-list" id="categoryList"></div>
+      </div>
+    </div>
+
+    <!-- BAR CHART ROW -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Daily Sales — Last 30 Days</div>
+          <div class="chart-sub">Revenue per day in USD</div>
+        </div>
+        <div class="legend">
+          <span class="legend-item"><span class="legend-dot" style="background:#2D6BE4"></span>This period</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#1E3A56"></span>Previous period</span>
+        </div>
+      </div>
+      <canvas id="barChart" height="60"></canvas>
+    </div>
+
+    <!-- BOTTOM ROW -->
+    <div class="bottom-row">
+
+      <!-- Top Products Table -->
+      <div class="table-wrap">
+        <div class="table-header">
+          <div class="table-title">Top Products</div>
+          <div class="table-sub">Ranked by revenue this period</div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Product</th>
+              <th>Units</th>
+              <th>Revenue</th>
+            </tr>
+          </thead>
+          <tbody id="productTable"></tbody>
+        </table>
+      </div>
+
+      <!-- Regional bar -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <div class="chart-title">Sales by Region</div>
+            <div class="chart-sub">Revenue distribution</div>
+          </div>
+        </div>
+        <canvas id="regionChart" height="180"></canvas>
+      </div>
+    </div>
+
+    <!-- SPARKLINES -->
+    <div class="sparkline-row">
+      <div class="spark-card">
+        <div class="spark-label">Weekly Average</div>
+        <div class="spark-value" id="spark-weekly">$0</div>
+        <canvas id="spark1" height="60"></canvas>
+      </div>
+      <div class="spark-card">
+        <div class="spark-label">Present Day</div>
+        <div class="spark-value" id="spark-today">$0</div>
+        <canvas id="spark2" height="60"></canvas>
+      </div>
+      <div class="spark-card">
+        <div class="spark-label">30-Day Trend</div>
+        <div class="spark-value" id="spark-trend">+0%</div>
+        <canvas id="spark3" height="60"></canvas>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<script>
+/* ── DATA ──────────────────────────────────────── */
+const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+const monthlyRevenue = [148200,162400,155800,178900,192300,205100,218700,198400,231500,246800,258900,271200];
+const monthlyOrders  = [312,  341,  328,  375,  401,  429,  458,  415,  484,  512,  539,  568];
+
+const dailySales = Array.from({length:30},(_,i)=>(Math.sin(i/3)*15000 + 28000 + Math.random()*5000)|0);
+const dailyPrev  = dailySales.map(v=>(v * (.75+Math.random()*.1))|0);
+const dailyLabels= Array.from({length:30},(_,i)=>`Jun ${(i+1).toString().padStart(2,'0')}`);
+
+const categories = [
+  {name:'Electronics',  pct:34, color:'#2D6BE4'},
+  {name:'Software',     pct:26, color:'#00E5A0'},
+  {name:'Services',     pct:19, color:'#F5A623'},
+  {name:'Hardware',     pct:14, color:'#FF5C7A'},
+  {name:'Accessories',  pct:7,  color:'#9B59B6'},
+];
+
+const regions = ['North America','Europe','Asia Pacific','LATAM','Middle East'];
+const regionVals = [342000, 218000, 156000, 78000, 48000];
+
+const products = [
+  {name:'Enterprise Suite',     units:1240, revenue:312400},
+  {name:'Cloud Starter',        units:3870, revenue:193500},
+  {name:'Data Connector Pro',   units:890,  revenue:142400},
+  {name:'Analytics Plus',       units:2100, revenue:105000},
+  {name:'Mobile SDK',           units:5600, revenue:84000},
+  {name:'Support Premium',      units:430,  revenue:64500},
+];
+
+/* ── ANIMATE COUNTERS ─────────────────────────── */
+function animateCount(el, end, prefix='', suffix='', duration=1200) {
+  const start = 0; const startTime = performance.now();
+  function step(ts) {
+    const p = Math.min((ts-startTime)/duration,1);
+    const ease = 1-Math.pow(1-p,3);
+    const val = Math.floor(ease*end);
+    el.textContent = prefix + val.toLocaleString() + suffix;
+    if(p<1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+window.addEventListener('load', ()=>{
+  animateCount(document.getElementById('kpi-revenue'), 842300, '$');
+  animateCount(document.getElementById('kpi-orders'),  4738,   '',  '');
+  animateCount(document.getElementById('kpi-avg'),     177,    '$');
+  setTimeout(()=>{ document.getElementById('kpi-conv').textContent='3.8%'; },1200);
+
+  animateCount(document.getElementById('spark-weekly'), 58700,  '$');
+  animateCount(document.getElementById('spark-today'),  24300,  '$');
+  document.getElementById('spark-trend').textContent = '+14.3%';
+});
+
+/* ── CHART DEFAULTS ───────────────────────────── */
+Chart.defaults.color       = '#8B9BB4';
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.font.size   = 12;
+
+const grid = { color:'#1E3A56', drawBorder:false };
+const noTick = { display:false };
+
+/* ── LINE CHART ───────────────────────────────── */
+new Chart(document.getElementById('lineChart'), {
+  type: 'line',
+  data: {
+    labels: months,
+    datasets: [
+      {
+        label: 'Revenue',
+        data: monthlyRevenue,
+        borderColor: '#2D6BE4',
+        backgroundColor: '#2D6BE420',
+        tension: 0.4,
+        fill: true,
+        pointRadius: 4,
+        pointBackgroundColor: '#2D6BE4',
+        pointBorderColor: '#112236',
+        pointBorderWidth: 2,
+      },
+      {
+        label: 'Orders',
+        data: monthlyOrders,
+        borderColor: '#00E5A0',
+        backgroundColor: '#00E5A020',
+        tension: 0.4,
+        fill: true,
+        pointRadius: 4,
+        pointBackgroundColor: '#00E5A0',
+        pointBorderColor: '#112236',
+        pointBorderWidth: 2,
+      },
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: true,
+    plugins: {
+      legend: { display: false },
+      filler: { propagate: true },
+    },
+    scales: {
+      y: { grid, ticks: noTick, beginAtZero: true },
+      x: { grid: { ...grid, drawTicks: false }, ticks: noTick },
+    },
+  }
+});
+
+/* ── DONUT CHART ───────────────────────────────── */
+new Chart(document.getElementById('donutChart'), {
+  type: 'doughnut',
+  data: {
+    labels: categories.map(c => c.name),
+    datasets: [{
+      data: categories.map(c => c.pct),
+      backgroundColor: categories.map(c => c.color),
+      borderColor: '#112236',
+      borderWidth: 2,
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: true,
+    plugins: { legend: { display: false } },
+  }
+});
+
+// Category list
+const catList = document.getElementById('categoryList');
+categories.forEach(cat => {
+  const row = document.createElement('div');
+  row.className = 'product-row';
+  row.innerHTML = `
+    <div class="product-name">
+      <span class="product-dot" style="background:${cat.color}"></span>
+      ${cat.name}
+    </div>
+    <span class="product-pct">${cat.pct}%</span>
+  `;
+  catList.appendChild(row);
+});
+
+/* ── BAR CHART ──────────────────────────────────── */
+new Chart(document.getElementById('barChart'), {
+  type: 'bar',
+  data: {
+    labels: dailyLabels,
+    datasets: [
+      {
+        label: 'This period',
+        data: dailySales,
+        backgroundColor: '#2D6BE4',
+        borderRadius: 4,
+      },
+      {
+        label: 'Previous period',
+        data: dailyPrev,
+        backgroundColor: '#1E3A56',
+        borderRadius: 4,
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { grid, ticks: noTick, beginAtZero: true },
+      x: { grid: { ...grid, drawTicks: false }, ticks: { display: false } },
+    },
+  }
+});
+
+/* ── REGION CHART ──────────────────────────────── */
+new Chart(document.getElementById('regionChart'), {
+  type: 'bar',
+  data: {
+    labels: regions,
+    datasets: [{
+      label: 'Revenue',
+      data: regionVals,
+      backgroundColor: ['#2D6BE4', '#00E5A0', '#F5A623', '#FF5C7A', '#9B59B6'],
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    maintainAspectRatio: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid, ticks: noTick, beginAtZero: true },
+      y: { grid: { ...grid, drawTicks: false }, ticks: noTick },
+    },
+  }
+});
+
+/* ── PRODUCT TABLE ─────────────────────────────── */
+const productTable = document.getElementById('productTable');
+products.forEach((p, i) => {
+  const pct = ((p.revenue / 901400) * 100).toFixed(1);
+  const row = `
+    <tr>
+      <td>#${i+1}</td>
+      <td class="td-name">${p.name}</td>
+      <td>${p.units.toLocaleString()}</td>
+      <td class="td-mono">$${p.revenue.toLocaleString()}</td>
+    </tr>
+  `;
+  productTable.innerHTML += row;
+});
+
+/* ── SPARKLINES ────────────────────────────────── */
+const sparkData1 = Array.from({length:12}, () => Math.floor(Math.random()*30000 + 40000));
+const sparkData2 = Array.from({length:12}, () => Math.floor(Math.random()*20000 + 15000));
+const sparkData3 = Array.from({length:12}, (_,i) => Math.floor(50000 + i*2000 + Math.random()*5000));
+
+[
+  { id: 'spark1', data: sparkData1, color: '#2D6BE4' },
+  { id: 'spark2', data: sparkData2, color: '#00E5A0' },
+  { id: 'spark3', data: sparkData3, color: '#F5A623' },
+].forEach(spark => {
+  new Chart(document.getElementById(spark.id), {
+    type: 'line',
+    data: {
+      labels: Array.from({length: spark.data.length}, (_, i) => i+1),
+      datasets: [{
+        data: spark.data,
+        borderColor: spark.color,
+        backgroundColor: spark.color + '20',
+        fill: true,
+        tension: 0.3,
+        pointRadius: 0,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { display: false, beginAtZero: true },
+        x: { display: false },
+      },
+    }
+  });
+});
+
+/* ── UTILITIES ─────────────────────────────────── */
+function setPeriod(btn, period) {
+  document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  console.log('Period changed to:', period);
+}
+
+function exportCSV() {
+  const csv = 'Product,Units,Revenue\n' + products.map(p => `${p.name},${p.units},${p.revenue}`).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'sales-export.csv';
+  a.click();
+}
+</script>
+</body>
+</html>
